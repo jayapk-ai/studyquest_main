@@ -1,0 +1,383 @@
+<!-- studyquest/templates/studyquest/game.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Souvi Quest</title>
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { font-family: 'Fredoka', sans-serif; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(251, 191, 36, 0.8); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes bounce-in {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .float-animation { animation: float 3s ease-in-out infinite; }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .shake { animation: shake 0.5s ease-in-out; }
+    .bounce-in { animation: bounce-in 0.5s ease-out forwards; }
+
+    .star-bg {
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fbbf24, transparent),
+        radial-gradient(2px 2px at 40px 70px, #fbbf24, transparent),
+        radial-gradient(2px 2px at 50px 160px, #fbbf24, transparent),
+        radial-gradient(2px 2px at 90px 40px, #fbbf24, transparent),
+        radial-gradient(2px 2px at 130px 80px, #fbbf24, transparent),
+        radial-gradient(2px 2px at 160px 120px, #fbbf24, transparent);
+      background-repeat: repeat;
+      background-size: 200px 200px;
+    }
+
+    .option-btn { transition: all 0.3s ease; }
+    .option-btn:hover:not(:disabled) { transform: translateY(-3px) scale(1.02); }
+
+    .correct-answer {
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      animation: bounce-in 0.3s ease-out;
+    }
+
+    .wrong-answer {
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      animation: shake 0.5s ease-in-out;
+    }
+
+    .progress-bar {
+      background: linear-gradient(90deg, #fbbf24, #f59e0b);
+      transition: width 0.5s ease-out;
+    }
+  </style>
+
+  <script>
+    // ✅ Django config injection
+    window.STUDYQUEST_CONFIG = {{ config_json|safe }};
+  </script>
+</head>
+
+<body class="h-full">
+  <div id="app" class="h-full overflow-auto star-bg" style="background-color: #1e1b4b;">
+
+    <!-- Home Screen -->
+    <div id="home-screen" class="min-h-full flex flex-col items-center justify-center p-6">
+      <div class="text-center mb-8 float-animation">
+        <div class="text-8xl mb-4">🎮</div>
+        <h1 id="main-title" class="text-5xl font-bold text-amber-400 mb-2 drop-shadow-lg">Souvi Quest</h1>
+        <p id="welcome-text" class="text-xl text-purple-200">Learn, Play, Conquer!</p>
+      </div>
+
+      <div class="w-full max-w-md space-y-4">
+        <button onclick="showScreen('select-screen')" class="w-full py-4 px-6 bg-gradient-to-r from-amber-400 to-orange-500 text-purple-900 font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all pulse-glow">
+          🚀 Start Game
+        </button>
+        <button onclick="showAdminCodeModal()" class="w-full py-4 px-6 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all">
+          ➕ Add Questions
+        </button>
+        <button onclick="showAdminCodeModalForManage()" class="w-full py-4 px-6 bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all">
+          📚 Manage Questions
+        </button>
+      </div>
+
+      <div class="mt-8 flex gap-6 text-4xl">
+        <span class="float-animation" style="animation-delay: 0s;">📖</span>
+        <span class="float-animation" style="animation-delay: 0.2s;">🧮</span>
+        <span class="float-animation" style="animation-delay: 0.4s;">🔬</span>
+      </div>
+    </div>
+
+    <!-- Selection Screen -->
+    <div id="select-screen" class="min-h-full flex flex-col items-center justify-center p-6 hidden">
+      <button onclick="showScreen('home-screen')" class="absolute top-4 left-4 text-amber-400 text-2xl hover:scale-110 transition-transform">← Back</button>
+
+      <h2 class="text-3xl font-bold text-amber-400 mb-8">Choose Your Subject</h2>
+
+      <div class="w-full max-w-md space-y-6">
+        <div class="bg-purple-900/50 backdrop-blur rounded-2xl p-6 border-2 border-purple-500/30">
+          <label class="block text-purple-200 text-lg mb-3 font-semibold">📚 Select Subject</label>
+          <div class="space-y-2">
+            <button onclick="selectSubject('Math')" class="subject-btn w-full py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2" data-subject="Math">
+              🧮 Math
+            </button>
+            <button onclick="selectSubject('Science')" class="subject-btn w-full py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2" data-subject="Science">
+              🔬 Science
+            </button>
+            <button onclick="selectSubject('English')" class="subject-btn w-full py-3 bg-gradient-to-r from-pink-600 to-pink-700 hover:from-pink-500 hover:to-pink-600 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2" data-subject="English">
+              📖 English
+            </button>
+            <button onclick="selectSubject('Hindi')" class="subject-btn w-full py-3 bg-gradient-to-r from-yellow-600 to-yellow-700 hover:from-yellow-500 hover:to-yellow-600 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2" data-subject="Hindi">
+              📚 Hindi
+            </button>
+          </div>
+        </div>
+
+        <button onclick="startGame()" id="start-btn" class="w-full py-4 px-6 bg-gradient-to-r from-amber-400 to-orange-500 text-purple-900 font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none" disabled>
+          🎯 Start Quiz
+        </button>
+        <p id="selection-info" class="text-center text-purple-300 text-sm"></p>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="min-h-full flex flex-col p-6 hidden">
+      <div class="flex justify-between items-center mb-6">
+        <button onclick="exitGame()" class="text-amber-400 text-xl hover:scale-110 transition-transform">✖ Exit</button>
+        <div class="flex items-center gap-2 bg-purple-900/50 px-4 py-2 rounded-full">
+          <span class="text-2xl">⭐</span>
+          <span id="score-display" class="text-amber-400 font-bold text-xl">0</span>
+        </div>
+      </div>
+
+      <div class="mb-6">
+        <div class="flex justify-between text-purple-200 text-sm mb-2">
+          <span id="question-counter">Question 1/10</span>
+          <span id="subject-badge" class="bg-purple-700 px-3 py-1 rounded-full">Math</span>
+        </div>
+        <div class="h-3 bg-purple-900 rounded-full overflow-hidden">
+          <div id="progress-fill" class="progress-bar h-full rounded-full" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <div class="flex-1 flex flex-col justify-center">
+        <div class="bg-purple-900/70 backdrop-blur rounded-3xl p-6 border-2 border-purple-500/30 mb-6">
+          <p id="question-text" class="text-2xl text-white font-semibold text-center leading-relaxed">
+            Loading question...
+          </p>
+        </div>
+
+        <div id="options-container" class="grid grid-cols-1 gap-3">
+          <button class="option-btn py-4 px-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold text-lg rounded-2xl shadow-lg text-left">A. Option A</button>
+          <button class="option-btn py-4 px-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold text-lg rounded-2xl shadow-lg text-left">B. Option B</button>
+          <button class="option-btn py-4 px-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold text-lg rounded-2xl shadow-lg text-left">C. Option C</button>
+          <button class="option-btn py-4 px-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold text-lg rounded-2xl shadow-lg text-left">D. Option D</button>
+        </div>
+      </div>
+
+      <div id="feedback-area" class="mt-4 text-center hidden">
+        <p id="feedback-text" class="text-xl font-bold"></p>
+        <button onclick="nextQuestion()" id="next-btn" class="mt-4 py-3 px-8 bg-gradient-to-r from-amber-400 to-orange-500 text-purple-900 font-bold text-lg rounded-xl shadow-lg hover:scale-105 transition-all">
+          Next Question →
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="results-screen" class="min-h-full flex flex-col items-center justify-center p-6 hidden">
+      <div class="text-center bounce-in">
+        <div class="text-8xl mb-4" id="result-emoji">🏆</div>
+        <h2 class="text-4xl font-bold text-amber-400 mb-2">Quiz Complete!</h2>
+        <p id="result-message" class="text-xl text-purple-200 mb-6">Amazing job!</p>
+
+        <div class="bg-purple-900/50 backdrop-blur rounded-2xl p-6 border-2 border-amber-400/30 mb-8">
+          <div class="text-5xl font-bold text-amber-400 mb-2" id="final-score">10/10</div>
+          <p class="text-purple-200">Questions Correct</p>
+          <div class="mt-4 flex justify-center gap-1" id="stars-display">⭐⭐⭐⭐⭐</div>
+        </div>
+
+        <div class="space-y-3 w-full max-w-xs">
+          <button onclick="startGame()" class="w-full py-3 px-6 bg-gradient-to-r from-amber-400 to-orange-500 text-purple-900 font-bold text-lg rounded-xl shadow-lg hover:scale-105 transition-all">
+            🔄 Play Again
+          </button>
+          <button onclick="showScreen('select-screen')" class="w-full py-3 px-6 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-lg rounded-xl shadow-lg hover:scale-105 transition-all">
+            🎯 New Quiz
+          </button>
+          <button onclick="showScreen('home-screen')" class="w-full py-3 px-6 bg-purple-700 text-white font-bold text-lg rounded-xl shadow-lg hover:scale-105 transition-all">
+            🏠 Home
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Question Screen -->
+    <div id="add-question-screen" class="min-h-full p-6 hidden">
+      <div class="max-w-lg mx-auto">
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="showScreen('home-screen')" class="text-amber-400 text-xl hover:scale-110 transition-transform">← Back</button>
+          <h2 class="text-2xl font-bold text-amber-400">➕ Add Question</h2>
+          <div class="w-8"></div>
+        </div>
+
+        <div class="flex gap-2 mb-6">
+          <button onclick="switchAddTab('single')" id="tab-single" class="flex-1 py-2 px-4 bg-amber-400 text-purple-900 font-bold rounded-lg transition-all">Single</button>
+          <button onclick="switchAddTab('bulk')" id="tab-bulk" class="flex-1 py-2 px-4 bg-purple-700 text-white font-bold rounded-lg transition-all hover:bg-purple-600">Bulk Import</button>
+        </div>
+
+        <form id="add-question-form" class="space-y-4">
+          <div class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30">
+            <label class="block text-purple-200 text-sm mb-2">Subject</label>
+            <select id="new-subject" class="w-full bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none" required>
+              <option value="">Select</option>
+              <option value="Math">🧮 Math</option>
+              <option value="Science">🔬 Science</option>
+              <option value="English">📖 English</option>
+            </select>
+          </div>
+
+          <div class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30">
+            <label class="block text-purple-200 text-sm mb-2">Question</label>
+            <textarea id="new-question" class="w-full bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none resize-none" rows="3" placeholder="Enter your question..." required></textarea>
+          </div>
+
+          <div class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30 space-y-3">
+            <label class="block text-purple-200 text-sm mb-2">Options</label>
+            <div class="flex gap-2 items-center">
+              <span class="text-amber-400 font-bold w-8">A.</span>
+              <input type="text" id="option-a" class="flex-1 bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none" placeholder="Option A" required>
+            </div>
+            <div class="flex gap-2 items-center">
+              <span class="text-amber-400 font-bold w-8">B.</span>
+              <input type="text" id="option-b" class="flex-1 bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none" placeholder="Option B" required>
+            </div>
+            <div class="flex gap-2 items-center">
+              <span class="text-amber-400 font-bold w-8">C.</span>
+              <input type="text" id="option-c" class="flex-1 bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none" placeholder="Option C" required>
+            </div>
+            <div class="flex gap-2 items-center">
+              <span class="text-amber-400 font-bold w-8">D.</span>
+              <input type="text" id="option-d" class="flex-1 bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none" placeholder="Option D" required>
+            </div>
+          </div>
+
+          <div class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30">
+            <label class="block text-purple-200 text-sm mb-2">Correct Answer</label>
+            <select id="correct-answer" class="w-full bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none" required>
+              <option value="">Select correct answer</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+
+          <button type="submit" id="add-btn" class="w-full py-4 px-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all">
+            ✅ Add Question
+          </button>
+        </form>
+
+        <div id="add-feedback" class="mt-4 text-center hidden">
+          <p class="text-green-400 font-semibold">✅ Question added successfully!</p>
+        </div>
+
+        <div id="bulk-tab" class="hidden space-y-4">
+          <div class="bg-blue-900/30 backdrop-blur rounded-xl p-4 border border-blue-500/30">
+            <p class="text-blue-200 text-sm mb-3">📋 Download template, fill it with your questions, then upload:</p>
+            <button onclick="downloadTemplate()" class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-all">
+              📥 Download Template
+            </button>
+          </div>
+
+          <div class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30">
+            <label class="block text-purple-200 text-sm mb-2">Upload CSV File</label>
+            <input type="file" id="csv-file" accept=".csv" class="w-full bg-purple-800 text-white rounded-lg p-3 border border-purple-600 focus:border-amber-400 focus:outline-none cursor-pointer">
+          </div>
+
+          <div id="csv-preview" class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30 hidden">
+            <p class="text-purple-200 text-sm mb-2">Preview</p>
+            <div id="preview-content" class="bg-purple-800 rounded-lg p-3 text-purple-200 text-xs max-h-40 overflow-y-auto font-mono"></div>
+          </div>
+
+          <div id="csv-stats" class="bg-purple-900/50 backdrop-blur rounded-xl p-4 border border-purple-500/30 hidden">
+            <p class="text-purple-200 text-sm"><span id="stats-count">0</span> questions ready to import</p>
+          </div>
+
+          <button onclick="processBulkImport()" id="import-btn" class="w-full py-4 px-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+            🚀 Import Questions
+          </button>
+
+          <div id="import-feedback" class="text-center hidden">
+            <p id="feedback-message" class="font-semibold"></p>
+          </div>
+        </div>
+
+        <div id="limit-warning" class="mt-4 text-center hidden">
+          <p class="text-red-400 font-semibold">⚠️ Maximum 999 questions reached!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage Questions Screen -->
+    <div id="manage-screen" class="min-h-full p-6 hidden">
+      <div class="max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="showScreen('home-screen')" class="text-amber-400 text-xl hover:scale-110 transition-transform">← Back</button>
+          <h2 class="text-2xl font-bold text-amber-400">📚 Manage Questions</h2>
+          <div class="w-8"></div>
+        </div>
+
+        <div class="flex gap-3 mb-6 flex-wrap">
+          <select id="filter-subject" onchange="applyFilters()" class="bg-purple-800 text-white rounded-lg px-4 py-2 border border-purple-600 focus:border-amber-400 focus:outline-none">
+            <option value="">All Subjects</option>
+            <option value="Math">Math</option>
+            <option value="Science">Science</option>
+            <option value="English">English</option>
+          </select>
+          <span id="question-count" class="ml-auto text-purple-300 py-2">0 questions</span>
+        </div>
+
+        <div id="questions-list" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+          <div class="text-center text-purple-300 py-8">
+            <p class="text-4xl mb-2">📝</p>
+            <p>No questions yet. Add some to get started!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Code Modal -->
+    <div id="admin-code-modal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-6 hidden z-50">
+      <div class="bg-purple-900 rounded-2xl p-6 max-w-sm w-full border-2 border-purple-500 bounce-in">
+        <h3 class="text-xl font-bold text-amber-400 mb-4 text-center">🔐 Admin Access Required</h3>
+        <p class="text-purple-200 text-center mb-4">Enter the admin code to add or manage questions.</p>
+
+        <form id="admin-code-form" onsubmit="verifyAdminCode(event)">
+          <input type="password" id="admin-code-input" class="w-full bg-purple-800 text-white rounded-lg p-3 border-2 border-purple-600 focus:border-amber-400 focus:outline-none mb-4 text-center text-2xl tracking-widest" placeholder="Enter code" required>
+
+          <div id="admin-error" class="text-red-400 text-sm text-center mb-3 hidden">❌ Incorrect code. Try again.</div>
+
+          <div class="flex gap-3">
+            <button type="button" onclick="closeAdminCodeModal()" class="flex-1 py-3 bg-purple-700 text-white font-bold rounded-xl hover:bg-purple-600 transition-all">Cancel</button>
+            <button type="submit" class="flex-1 py-3 bg-gradient-to-r from-amber-400 to-orange-500 text-purple-900 font-bold rounded-xl hover:shadow-lg transition-all">Unlock</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-6 hidden z-50">
+      <div class="bg-purple-900 rounded-2xl p-6 max-w-sm w-full border-2 border-purple-500">
+        <h3 class="text-xl font-bold text-amber-400 mb-4 text-center">🗑️ Delete Question?</h3>
+        <p class="text-purple-200 text-center mb-6">This action cannot be undone.</p>
+        <div class="flex gap-3">
+          <button onclick="closeDeleteModal()" class="flex-1 py-3 bg-purple-700 text-white font-bold rounded-xl hover:bg-purple-600 transition-all">Cancel</button>
+          <button onclick="confirmDelete()" id="confirm-delete-btn" class="flex-1 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold rounded-xl hover:from-red-400 hover:to-red-500 transition-all">Delete</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="{% static 'studyquest/game.js' %}"></script>
+</body>
+</html>
